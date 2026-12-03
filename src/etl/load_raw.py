@@ -1,3 +1,4 @@
+import os
 import csv
 from pathlib import Path
 
@@ -5,7 +6,7 @@ import psycopg
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = PROJECT_ROOT / "data" / "raw" / "core_banking"
-DSN = "dbname=banking_platform"
+DSN = os.environ.get("PG_DSN", "dbname=banking_platform")
 TABLES = ["customers", "merchants", "accounts", "cards", "loans", "transactions"]
 
 

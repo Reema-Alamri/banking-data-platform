@@ -35,10 +35,12 @@ flowchart LR
 |---|---|---|
 | raw | 6 | No constraints beyond keys and NOT NULL |
 | staging | 6 | Typed, validated, validity flags |
-| warehouse | 7 | Star schema, surrogate keys, FK constraints |
+| warehouse | 7 | Star schema, surrogate keys, FK and business CHECK constraints |
 | audit | 3 | Run log, quality results, rejected records |
 
 Total: 22 tables, 10 foreign keys (8 in warehouse, 2 in audit).
+
+The full schema is in `sql/00_schema.sql`, exported from the working database, so it is the single source of truth for structure.
 
 ## Audit layer
 
@@ -68,6 +70,13 @@ Total: 22 tables, 10 foreign keys (8 in warehouse, 2 in audit).
 | Transactions dated before account open date | Validity | FAIL (501,669) |
 | Loans starting before customer creation date | Validity | FAIL (15,069) |
 
+## Reproducibility
+
+The pipeline was rebuilt from an empty database and compared with the working database:
+
+- Row counts, transaction and loan amount totals, and the date dimension are identical.
+- All quality check results are identical.
+
 ## Performance
 
 Query: total spend per customer for 2023 over a 1,000,000-row fact table.
@@ -87,12 +96,10 @@ Requirements: PostgreSQL, Python 3.12, and a virtual environment with `psycopg[b
 python -m venv .venv && source .venv/bin/activate
 pip install "psycopg[binary]"
 
-# One-time setup
-psql -d banking_platform -f sql/01_audit.sql
-psql -d banking_platform -f sql/04_schema_additions.sql
-psql -d banking_platform -f sql/02_business_checks.sql
+# Build a fresh database from scratch (refuses to touch banking_platform)
+bash scripts/rebuild.sh banking_test
 
-# Full pipeline (load, stage, warehouse, quality checks)
+# Refresh an existing database with the full pipeline
 bash scripts/run_all.sh
 ```
 
@@ -108,8 +115,15 @@ bash scripts/run_all.sh
 ## Repository structure
 
 ```
-sql/       DDL, business rules, staging and warehouse loads, quality checks
-src/etl/   Python loaders and extractors
-scripts/   run_all.sh (full pipeline)
-data/      CSV inputs (synthetic, not committed)
+sql/00_schema.sql          Full schema (source of truth for structure)
+sql/00b_dim_date.sql       Date dimension (2019 to 2032)
+sql/03_helpers.sql         Safe timestamp function
+sql/05 to 09               Staging loads, warehouse load, quality checks
+sql/analytics/             15 analytical queries
+sql/reporting_vw_*.sql     Reporting views
+sql/perf_*.sql             Query performance measurement
+src/etl/                   Python loaders and extractors
+scripts/rebuild.sh         Build a fresh database and run everything
+scripts/run_all.sh         Refresh the main database
+data/                      CSV inputs (synthetic, not committed)
 ```
