@@ -4,6 +4,12 @@ An end-to-end data engineering project that simulates a banking data environment
 
 > All data is synthetic. No real customer data is used.
 
+## Why you can trust the results
+
+- **Rebuilt from scratch:** the full pipeline was run on an empty database and matched the working database exactly: row counts, amount totals, the date dimension, and every quality check result.
+- **Checks reconcile the layers:** totals in RAW and WAREHOUSE agree, and deliberate data conflicts are reported, not hidden.
+- **Measured performance:** an index change was measured against a 1,000,000-row fact table (details below).
+
 ## Data source
 
 - **Origin:** synthetic datasets generated for this project (customers, accounts, cards, loans, merchants, transactions).
@@ -23,6 +29,13 @@ flowchart LR
     D -.-> E
     D -->|08, 09: reconciliation and quality checks| E
 ```
+
+| Step | Layer | What it does | Script prefix |
+|---|---|---|---|
+| `load_raw.py` | RAW | Loads CSV files with `COPY` in one transaction | `src/etl/` |
+| 05, 06 | STAGING | Types the data and sets validity flags | `sql/05` to `sql/06` |
+| 07 | WAREHOUSE | Builds dimensions and facts | `sql/07` |
+| 08, 09 | AUDIT | Reconciliation and quality checks | `sql/08` to `sql/09` |
 
 - **RAW:** source data as loaded, typed, no business rules. Full refresh via `COPY` inside one transaction.
 - **STAGING:** cleaned data with validity flags (`*_date_valid`). Invalid rows are flagged, not deleted.
@@ -69,6 +82,8 @@ The full schema is in `sql/00_schema.sql`, exported from the working database, s
 | Transactions without a merchant in RAW | Referential Integrity | PASS (0) |
 | Transactions dated before account open date | Validity | FAIL (501,669) |
 | Loans starting before customer creation date | Validity | FAIL (15,069) |
+
+The FAIL results are intentional. The source data is synthetic and contains these date conflicts on purpose. The checks detect them, and the pipeline keeps the rows and marks them, so a FAIL here means the validity rule works, not that the pipeline is broken.
 
 ## Reproducibility
 
