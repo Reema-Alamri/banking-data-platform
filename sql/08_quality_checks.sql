@@ -29,7 +29,7 @@ FROM (VALUES
     ('Referential Integrity: cards without account in STAGING', 'Referential Integrity', 'staging.cards',
         (SELECT COUNT(*) FROM staging.cards c LEFT JOIN staging.accounts a ON a.account_id = c.account_id
          WHERE a.account_id IS NULL)),
-    ('Referential Integrity: transactions without merchant in WAREHOUSE', 'Referential Integrity', 'warehouse.fact_transaction',
+    ('Referential Integrity: transactions without merchant in RAW', 'Referential Integrity', 'raw.transactions',
         (SELECT COUNT(*) FROM raw.transactions t LEFT JOIN raw.merchants m ON m.merchant_id = t.merchant_id
          WHERE m.merchant_id IS NULL)),
     ('Validity: transactions dated before account open date', 'Validity', 'warehouse.fact_transaction',
